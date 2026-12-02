@@ -18,13 +18,10 @@ export interface IProductividadTv {
     atendidos: number
     conVenta: number
     metaDiaria: number
-    /** Clientes de sus carteras que le tocan en el mes (sin VNA; una cartera compartida se
-     *  reparte según la meta diaria de sus TV). Opcional: un back anterior no lo manda. */
-    objetivoMensual?: number | null
-    /** Mes calendario: objetivoMensual (entero aunque esté en curso). Día o semana:
-     *  metaDiaria × días hábiles (un día = 15 farmer, 35 hunter). null sin perfil. */
+    /** Contactos efectivos que pide el período: 35 por día hábil (lunes a viernes sin feriados),
+     *  farmer y hunter por igual; el mes en curso, entero. 0 un TV inactivo; null sin perfil. */
     objetivo: number | null
-    /** llamados / objetivo (0..n, sin tope). null si no hay objetivo. */
+    /** atendidos / objetivo (0..n, sin tope): un "en espera" no cuenta. null si no hay objetivo. */
     pctCumplimiento: number | null
 }
 

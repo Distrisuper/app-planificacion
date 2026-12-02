@@ -28,7 +28,7 @@ it('un TV sin perfil ni nombre: tipo sin_perfil y se muestra el código', () => 
     expect(f).toMatchObject({ tipo: 'sin_perfil', nombre: '9001', efectividad: null, cumplimiento: null })
 })
 
-it('resumenTvs: llamados contra la suma de objetivos, sin contar a los TV sin objetivo', () => {
+it('resumenTvs: contactos efectivos (atendidos) contra la suma de objetivos, sin contar a los TV sin objetivo', () => {
     const r = resumenTvs([
         TV,
         { ...TV, codigoParticularTv: '9002', llamados: 20, objetivo: 35, atendidos: 10, conVenta: 1 },
@@ -36,7 +36,9 @@ it('resumenTvs: llamados contra la suma de objetivos, sin contar a los TV sin ob
     ])
     expect(r.llamados).toBe(100)
     expect(r.objetivo).toBe(50)
-    expect(r.cumplimiento).toBeCloseTo(1)
+    // (20 + 10) atendidos de los que tienen objetivo, sobre 15 + 35: no los llamados.
+    expect(r.atendidos).toBe(30)
+    expect(r.cumplimiento).toBeCloseTo(0.6)
     expect(r.tasaContacto).toBeCloseTo(0.3)
     expect(r.conVenta).toBe(6)
 })

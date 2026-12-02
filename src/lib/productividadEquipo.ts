@@ -12,7 +12,10 @@ export interface IFilaProductividad {
     tipo: TipoPersona
     /** Visitas válidas (vendedor) o llamados (TV). */
     actividad: number
-    /** Visitas válidas (vendedor) o llamados (TV) que pide el período. null = s/d. */
+    /** Lo que cuenta contra el objetivo: visitas válidas (vendedor) o contactos efectivos, los
+     *  llamados atendidos (TV; un "en espera" no atendió). */
+    logrado: number
+    /** Visitas válidas (vendedor) o contactos efectivos (TV, 35 por día hábil) que pide el período. null = s/d. */
     objetivo: number | null
     /** 0..n contra el objetivo del período. null = sin objetivo vigente (s/d). */
     cumplimiento: number | null
@@ -31,6 +34,7 @@ export function filaDeVendedor(v: IVendedorMetricas): IFilaProductividad {
         nombre: v.nombreVendedor,
         tipo: 'vendedor',
         actividad: v.visitasValidas,
+        logrado: v.visitasValidas,
         // /analitica/resumen no manda el objetivo, solo pct = visitas × 100 / objetivo
         // (prorrateado al período): se invierte. Con 0 visitas el pct es 0 y no se puede.
         objetivo:
@@ -53,6 +57,7 @@ export function filaDeTv(tv: IProductividadTv): IFilaProductividad {
         nombre: tv.nombreTv || tv.codigoParticularTv,
         tipo: tv.perfil ?? 'sin_perfil',
         actividad: tv.llamados,
+        logrado: tv.atendidos,
         objetivo: tv.objetivo,
         cumplimiento: tv.pctCumplimiento,
         contactos: tv.atendidos,
@@ -61,19 +66,20 @@ export function filaDeTv(tv: IProductividadTv): IFilaProductividad {
     }
 }
 
-/** Los totales de los TV: el cumplimiento del equipo es la suma de llamados contra la suma
- *  de objetivos (no el promedio de porcentajes), solo de los TV que tienen objetivo. */
+/** Los totales de los TV: el cumplimiento del equipo es la suma de contactos efectivos (atendidos)
+ *  contra la suma de objetivos (no el promedio de porcentajes), solo de los TV que tienen objetivo. */
 export function resumenTvs(tvs: IProductividadTv[]) {
     const conObjetivo = tvs.filter(t => t.objetivo !== null && t.objetivo > 0)
     const objetivo = conObjetivo.reduce((s, t) => s + (t.objetivo ?? 0), 0)
-    const llamadosConObjetivo = conObjetivo.reduce((s, t) => s + t.llamados, 0)
+    const atendidosConObjetivo = conObjetivo.reduce((s, t) => s + t.atendidos, 0)
     const llamados = tvs.reduce((s, t) => s + t.llamados, 0)
     const atendidos = tvs.reduce((s, t) => s + t.atendidos, 0)
     const conVenta = tvs.reduce((s, t) => s + t.conVenta, 0)
     return {
         llamados,
+        atendidos,
         objetivo,
-        cumplimiento: objetivo > 0 ? llamadosConObjetivo / objetivo : null,
+        cumplimiento: objetivo > 0 ? atendidosConObjetivo / objetivo : null,
         tasaContacto: llamados > 0 ? atendidos / llamados : null,
         conVenta,
     }

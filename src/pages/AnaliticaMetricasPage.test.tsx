@@ -64,7 +64,7 @@ describe('Productividad (vista por defecto)', () => {
     it('con un perfil de TV quedan solo esos TV, sin etiqueta', async () => {
         montar('/analitica/metricas?tipo=farmer')
         const ana = await screen.findByTestId('fila-productividad-9001')
-        expect(screen.getByRole('columnheader', { name: 'Llamados' })).toBeInTheDocument()
+        expect(screen.getByRole('columnheader', { name: 'Atendidos' })).toBeInTheDocument()
         expect(within(ana).queryByText('FARMER')).not.toBeInTheDocument()
         expect(screen.queryByTestId('fila-productividad-9002')).not.toBeInTheDocument()
         expect(screen.queryByTestId('fila-productividad-V1')).not.toBeInTheDocument()
@@ -78,11 +78,11 @@ describe('Productividad (vista por defecto)', () => {
         // V1: 40 visitas válidas al 104% → objetivo ≈ 38, no le falta nada.
         const v1 = within(screen.getByTestId('fila-productividad-V1'))
         expect(v1.getAllByRole('cell').slice(2).map(c => c.textContent)).toEqual(['38', '40', '0', '104%'])
-        // El TV 9001: 81 llamados contra 75 de objetivo. Es el único Farmer: el objetivo va al subtítulo.
+        // El TV 9001: 46 atendidos (de 81 llamados) contra 175 de objetivo. Es el único Farmer: el objetivo va al subtítulo.
         pulsar('Farmer')
         const ana = within(await screen.findByTestId('fila-productividad-9001'))
-        expect(ana.getAllByRole('cell').slice(2).map(c => c.textContent)).toEqual(['81', '0', '108%'])
-        expect(screen.getByText('Objetivo: 75 llamados por persona')).toBeInTheDocument()
+        expect(ana.getAllByRole('cell').slice(2).map(c => c.textContent)).toEqual(['46', '129', '26%'])
+        expect(screen.getByText('Objetivo: 175 contactos efectivos por persona')).toBeInTheDocument()
     })
 
     it('debajo del nombre, el código se ve en el TV pero no en el vendedor', async () => {
@@ -109,11 +109,10 @@ describe('Productividad (vista por defecto)', () => {
         await screen.findByTestId('fila-productividad-V1')
         fireEvent.click(screen.getByRole('button', { name: 'Cómo se calcula el objetivo' }))
         const ayuda = await screen.findByRole('dialog')
-        expect(ayuda).toHaveTextContent(/clientes de sus carteras/i)
-        expect(ayuda).toHaveTextContent(/según su meta diaria/i)
-        // El día del TV es su meta fija; la semana, la meta por sus días hábiles.
-        expect(ayuda).toHaveTextContent(/Día: su meta diaria \(15 Farmer, 35 Hunter\)/)
-        expect(ayuda).toHaveTextContent(/Semana: la meta diaria por los días hábiles de la semana/)
+        // El TV: 35 contactos efectivos por día hábil, igual para Farmer y Hunter; el en espera no cuenta.
+        expect(ayuda).toHaveTextContent(/35 contactos efectivos \(llamados atendidos\) por día hábil, Farmer y Hunter por igual/)
+        expect(ayuda).toHaveTextContent(/sin feriados/)
+        expect(ayuda).toHaveTextContent(/quedó en espera no cuenta/)
     })
 
     it('pide las dos fuentes con el mismo rango', async () => {
@@ -345,7 +344,7 @@ describe('Productividad con el estándar UI', () => {
             ...MOCK_PRODUCTIVIDAD_TV,
             tvs: [
                 MOCK_PRODUCTIVIDAD_TV.tvs[0],
-                { ...MOCK_PRODUCTIVIDAD_TV.tvs[0], codigoParticularTv: '9003', nombreTv: 'PAZ ANA', objetivo: 60, pctCumplimiento: 0.5, llamados: 30 },
+                { ...MOCK_PRODUCTIVIDAD_TV.tvs[0], codigoParticularTv: '9003', nombreTv: 'PAZ ANA', objetivo: 60, pctCumplimiento: 0.5, atendidos: 30 },
             ],
         })
         montarConRutas('/analitica/metricas?tipo=farmer')

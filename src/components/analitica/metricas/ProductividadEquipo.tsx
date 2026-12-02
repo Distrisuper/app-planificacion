@@ -22,15 +22,11 @@ function AyudaObjetivo() {
                 <b>Vendedor:</b> su objetivo de visitas válidas del mes. En Semana o Día, la parte de esos
                 días hábiles sobre un mes típico de 22 (un día pide 1/22).
             </p>
-            <p><b>TV:</b></p>
-            <ul className="list-disc space-y-1 pl-4">
-                <li>Día: su meta diaria (15 Farmer, 35 Hunter).</li>
-                <li>Semana: la meta diaria por los días hábiles de la semana (lunes a viernes).</li>
-                <li>
-                    Mes: llamar a los clientes de sus carteras (sin VNA). Si un Farmer y un Hunter comparten
-                    una cartera, se la reparten según su meta diaria: el Hunter se lleva más clientes.
-                </li>
-            </ul>
+            <p>
+                <b>TV:</b> 35 contactos efectivos (llamados atendidos) por día hábil, Farmer y Hunter por igual:
+                lunes a viernes sin feriados. Un día pide 35; noviembre 2026, con 20 días hábiles, pide 700. El que
+                no atendió o quedó en espera no cuenta.
+            </p>
             <p>No cuentan los días anteriores al arranque de Televentas.</p>
             <p>El mes en curso pide el mes entero, no solo los días que pasaron: el % sube a medida que avanza.</p>
         </div>
@@ -50,14 +46,14 @@ function PillCumplimiento({ pct }: { pct: number | null }) {
 interface FilaTabla extends IFilaProductividad {
     /** El nombre en title case (el backend lo manda en mayúsculas). */
     nombreVisible: string
-    /** Objetivo − logrado, nunca negativo. null = sin objetivo (s/d). */
+    /** Objetivo − logrado (visitas válidas o atendidos), nunca negativo. null = sin objetivo (s/d). */
     faltan: number | null
 }
 
 const aFilaTabla = (f: IFilaProductividad): FilaTabla => ({
     ...f,
     nombreVisible: titleCaseNombre(f.nombre),
-    faltan: f.objetivo === null ? null : Math.max(0, f.objetivo - f.actividad),
+    faltan: f.objetivo === null ? null : Math.max(0, f.objetivo - f.logrado),
 })
 
 /** El objetivo, si es el mismo (redondeado) para todas las filas: va al subtítulo y no se repite en
@@ -83,7 +79,7 @@ function cumplimientoTotal(filas: FilaTabla[]): number | null {
     if (objetivoDesconocido(filas)) return null
     const conObjetivo = filas.filter(f => f.objetivo !== null && f.objetivo > 0)
     const objetivo = conObjetivo.reduce((s, f) => s + f.objetivo!, 0)
-    return objetivo > 0 ? conObjetivo.reduce((s, f) => s + f.actividad, 0) / objetivo : null
+    return objetivo > 0 ? conObjetivo.reduce((s, f) => s + f.logrado, 0) / objetivo : null
 }
 
 interface ProductividadEquipoProps {
@@ -122,9 +118,9 @@ export default function ProductividadEquipo({ desde, hasta, filtroTipo }: Produc
                     secundaria: f => (f.esVendedor ? null : f.codigo),
                 }),
                 ...(conColumnaObjetivo ? [c.cantidad('objetivo', 'Objetivo', f => f.objetivo, { total: sumaConObjetivo(f => f.objetivo) })] : []),
-                // Lo mismo que mide el %: visitas válidas o llamados contra el objetivo. La unidad va
-                // en el encabezado y no en cada fila.
-                c.cantidad('actividad', verVendedores ? 'Visitas válidas' : 'Llamados', f => f.actividad, {
+                // Lo mismo que mide el %: visitas válidas o contactos efectivos (atendidos) contra el
+                // objetivo. La unidad va en el encabezado y no en cada fila.
+                c.cantidad('logrado', verVendedores ? 'Visitas válidas' : 'Atendidos', f => f.logrado, {
                     total: 'suma',
                     ancho: 136,
                 }),
@@ -174,17 +170,17 @@ export default function ProductividadEquipo({ desde, hasta, filtroTipo }: Produc
                 {verTvs && (
                     <>
                         <Kpi
-                            etiqueta="Cumplimiento de llamados"
+                            etiqueta="Cumplimiento de contactos"
                             valor={tvs.data ? formatPct(equipoTv.cumplimiento) : '…'}
                             pie={
                                 tvs.data ? (
                                     <>
                                         <PillCumplimiento pct={equipoTv.cumplimiento} />
-                                        {ENTERO.format(equipoTv.llamados)} llamados de {ENTERO.format(equipoTv.objetivo)}
+                                        {ENTERO.format(equipoTv.atendidos)} atendidos de {ENTERO.format(equipoTv.objetivo)}
                                     </>
                                 ) : undefined
                             }
-                            ayuda="Llamados del equipo sobre la suma de los objetivos del período, solo de los TV que tienen objetivo."
+                            ayuda="Contactos efectivos del equipo (llamados atendidos; los en espera no cuentan) sobre la suma de los objetivos del período, solo de los TV que tienen objetivo."
                         />
                         <Kpi
                             etiqueta="Contacto"
@@ -200,10 +196,10 @@ export default function ProductividadEquipo({ desde, hasta, filtroTipo }: Produc
                 titulo="Productividad por persona"
                 subtitulo={
                     comun !== null
-                        ? `Objetivo: ${ENTERO.format(comun)} ${verVendedores ? 'visitas válidas' : 'llamados'} por persona`
+                        ? `Objetivo: ${ENTERO.format(comun)} ${verVendedores ? 'visitas válidas' : 'contactos efectivos'} por persona`
                         : verVendedores
                           ? 'Cada vendedor contra su objetivo de visitas válidas del período.'
-                          : 'Cada TV contra su objetivo del período: llamar a los clientes de su parte de la cartera.'
+                          : 'Cada TV contra su objetivo del período: 35 contactos efectivos por día hábil.'
                 }
                 ayuda={<AyudaObjetivo />}
                 etiquetaAyuda="Cómo se calcula el objetivo"
